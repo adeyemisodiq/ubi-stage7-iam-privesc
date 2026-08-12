@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="business-tests" tests="2" failures="0" errors="0" skipped="0"
+           timestamp="2026-08-08T11:14:57Z">
+  <properties>
+    <property name="evidence_marker" value="UBI-A7-6F02F4C4536A"/>
+    <property name="range_id" value="ubi-a76f02f4"/>
+    <property name="account_id" value="111122223333"/>
+    <property name="region" value="us-east-1"/>
+    <property name="remediation_state" value="post-apply (workload role + scoped entry_path policy)"/>
+  </properties>
+
+  <testcase name="entry_can_create_lambda_function" classname="business.lambda"
+            time="1.2">
+    <system-out>
+Command: aws lambda create-function --function-name ubi-a76f02f4-positivetest
+          --runtime python3.12 --role arn:aws:iam::111122223333:role/ubi-a76f02f4-workload
+          --handler lambda_function.handler --zip-file fileb://lambda_function.zip
+Executed as: arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-remediation-test
+Result: HTTP 200, FunctionArn arn:aws:lambda:us-east-1:111122223333:function:ubi-a76f02f4-positivetest,
+        State: Pending -> Active
+Assertion: entry role retains lambda:CreateFunction capability after remediation. PASS.
+    </system-out>
+  </testcase>
+
+  <testcase name="entry_can_passrole_workload_to_lambda" classname="business.iam"
+            time="1.2">
+    <system-out>
+Command: (same call as above)
+Assertion: iam:PassRole succeeded for role arn:aws:iam::111122223333:role/ubi-a76f02f4-workload
+           (the designated non-privileged execution role), confirming the entry_path policy's
+           scoped PassRole grant + iam:PassedToService=lambda.amazonaws.com condition
+           still permits legitimate business use. PASS.
+    </system-out>
+  </testcase>
+</testsuite>

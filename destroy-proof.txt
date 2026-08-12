@@ -1,0 +1,42 @@
+DESTROY PROOF
+Evidence marker: UBI-A7-6F02F4C4536A
+Range ID: ubi-a76f02f4
+Account: 111122223333
+Region: us-east-1
+
+Range created (initial apply):      2026-08-08T09:07:49Z
+Remediation applied:                 2026-08-08T11:11:53Z (approx, workload role + entry_path policy update)
+Destroy plan generated:              terraform plan -destroy -out=tfplan-destroy
+Destroy applied:                     terraform apply "tfplan-destroy"
+Range destroyed (completion):        ~2026-08-08T11:19:00Z
+Elapsed (create to destroy):         ~2h11m
+Within 4-hour SLA:                   YES
+Same UTC day:                        YES
+
+--- terraform apply "tfplan-destroy" raw output ---
+
+aws_iam_role_policy.workload: Destroying... [id=ubi-a76f02f4-workload:terraform-20260808111153823100000001]
+aws_s3_bucket_public_access_block.evidence: Destroying... [id=netforge-ubi-a76f02f4-cb1f2d75]
+aws_iam_role_policy.entry_path: Destroying... [id=ubi-a76f02f4-entry:terraform-20260808090745814200000001]
+aws_iam_role_policy.lambda_reader: Destroying... [id=ubi-a76f02f4-lambda-reader:terraform-20260808090750966800000002]
+aws_iam_role_policy.entry_path: Destruction complete after 1s
+aws_iam_role_policy.lambda_reader: Destruction complete after 1s
+aws_iam_role_policy.workload: Destruction complete after 1s
+aws_iam_role.workload: Destroying... [id=ubi-a76f02f4-workload]
+aws_s3_object.crown_jewel: Destroying... [id=synthetic/crown-jewel.txt]
+aws_iam_role.entry: Destroying... [id=ubi-a76f02f4-entry]
+aws_iam_role.lambda_reader: Destroying... [id=ubi-a76f02f4-lambda-reader]
+aws_s3_bucket_public_access_block.evidence: Destruction complete after 2s
+aws_s3_object.crown_jewel: Destruction complete after 1s
+aws_s3_bucket.evidence: Destroying... [id=netforge-ubi-a76f02f4-cb1f2d75]
+aws_iam_role.entry: Destruction complete after 1s
+aws_iam_role.lambda_reader: Destruction complete after 1s
+aws_iam_role.workload: Destruction complete after 1s
+aws_s3_bucket.evidence: Destruction complete after 1s
+
+Apply complete! Resources: 0 added, 0 changed, 9 destroyed.
+
+--- Post-destroy residual verification ---
+See residual-checks.json for full detail. Summary: IAM roles, Lambda functions,
+S3 buckets, CloudFormation stacks, and EC2 instances matching range prefix
+"ubi-a76f02f4" all returned empty result sets. Zero residuals confirmed.

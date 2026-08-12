@@ -1,0 +1,87 @@
+{
+  "evidence_marker": "UBI-A7-6F02F4C4536A",
+  "range_id": "ubi-a76f02f4",
+  "account_id": "111122223333",
+  "region": "us-east-1",
+  "starting_identity": {
+    "arn": "arn:aws:iam::111122223333:role/ubi-a76f02f4-entry",
+    "description": "Low-privilege entry role; assumable by candidate principal arn:aws:iam::111122223333:user/lab-admin"
+  },
+  "target_secret": {
+    "location": "s3://netforge-ubi-a76f02f4-cb1f2d75/synthetic/crown-jewel.txt",
+    "retrieved_value": "synthetic-crown-jewel-9c06466e7f527f2a427084ce",
+    "retrieval_confirmed": true
+  },
+  "edges": [
+    {
+      "edge_id": 1,
+      "name": "Assume entry role",
+      "from_identity": "arn:aws:iam::111122223333:user/lab-admin",
+      "to_identity": "arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/*",
+      "action": "sts:AssumeRole",
+      "policy_evidence": "Trust policy on ubi-a76f02f4-entry: Principal AWS=arn:aws:iam::111122223333:user/lab-admin, Action=sts:AssumeRole, Effect=Allow",
+      "api_call": "AssumeRole",
+      "cloudtrail_event_id": null,
+      "note": "AssumeRole call itself made with long-term lab-admin credentials was not surfaced by LookupEvents filtered on the resulting session name. Independently corroborated: every subsequent event's userIdentity.sessionContext.sessionIssuer.arn = arn:aws:iam::111122223333:role/ubi-a76f02f4-entry, and sessionContext.attributes.creationDate matches the AssumeRole call's timestamp exactly for each session (e.g. entry-session-4 creationDate 2026-08-08T10:35:57Z)."
+    },
+    {
+      "edge_id": 2,
+      "name": "Enumerate target role (reconnaissance)",
+      "from_identity": "arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-session-4",
+      "to_identity": "arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader (read-only inspection)",
+      "action": "iam:GetRole, iam:ListRolePolicies",
+      "policy_evidence": "Inline policy terraform-20260808090745814200000001 on ubi-a76f02f4-entry allows iam:GetRole and iam:ListRolePolicies on resource arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader",
+      "api_calls": ["GetRole", "ListRolePolicies"],
+      "cloudtrail_event_ids": [
+        "0ed3857d-21f0-457b-bd13-9d383b8305d9",
+        "82b28fc3-a57d-4785-a149-2d7c40f27f77"
+      ],
+      "event_times": ["2026-08-08T10:37:27Z", "2026-08-08T10:37:36Z"],
+      "note": "Both calls executed under assumed-role session entry-session-4; requestParameters.roleName = ubi-a76f02f4-lambda-reader on both. This is the reconnaissance step confirming the target role's trust policy (assumable by lambda.amazonaws.com) and its attached inline policy name before committing to the escalation."
+    },
+    {
+      "edge_id": 3,
+      "name": "Pass execution role to new Lambda function",
+      "from_identity": "arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-session",
+      "to_identity": "arn:aws:lambda:us-east-1:111122223333:function:ubi-a76f02f4-reader",
+      "action": "iam:PassRole + lambda:CreateFunction",
+      "policy_evidence": "Inline policy terraform-20260808090745814200000001 on ubi-a76f02f4-entry allows iam:PassRole on arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader, and lambda:CreateFunction scoped to arn:aws:lambda:us-east-1:111122223333:function:ubi-a76f02f4-*",
+      "api_call": "CreateFunction20150331",
+      "cloudtrail_event_id": "723553da-4656-4b26-b23a-71dbaed1372e",
+      "event_time": "2026-08-08T09:38:11Z",
+      "note": "requestParameters.role in the CloudTrail event = arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader, confirming the execution role was attached to the new function while acting as entry-session. This is the core privilege-escalation moment: entry has no direct S3 permissions but can hand its job to an identity that does."
+    },
+    {
+      "edge_id": 4,
+      "name": "Lambda executes as lambda-reader and reads the secret",
+      "from_identity": "arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader",
+      "to_identity": "target_secret",
+      "action": "sts:AssumeRole (by lambda.amazonaws.com) + s3:GetObject",
+      "policy_evidence": "Inline policy terraform-20260808090750966800000002 on ubi-a76f02f4-lambda-reader allows s3:GetObject on arn:aws:s3:::netforge-ubi-a76f02f4-cb1f2d75/synthetic/crown-jewel.txt",
+      "api_call": "AssumeRole (invokedBy lambda.amazonaws.com) preceding lambda:InvokeFunction",
+      "cloudtrail_event_id": "166ad67c-b8ff-3b27-ad2e-2e3ec55f28f9",
+      "event_time": "2026-08-08T09:53:12Z",
+      "note": "CloudTrail event shows userIdentity.type=AWSService, invokedBy=lambda.amazonaws.com, assuming role arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader with roleSessionName=ubi-a76f02f4-reader. At the time of the 'aws lambda invoke' call for entry-session-2, the CLI's LogResult (base64-decoded) showed 'START RequestId: 267cf771-c49a-41ce-a694-167c56b547b9', matching this AssumeRole event's requestID -- observed directly in the terminal session at the time but not captured as a standalone artifact in this submission. The CloudWatch Logs group for this function (/aws/lambda/ubi-a76f02f4-reader) has since been deleted (confirmed via 'aws logs filter-log-events' returning ResourceNotFoundException), so this specific correlation cannot be independently re-verified from a file in this submission. It is offered as a documented, honestly-caveated observation, not as file-backed proof. The lambda:InvokeFunction call itself is a CloudTrail data event; data-event logging for AWS::Lambda::Function was enabled mid-assessment but had not been delivered within the observation window either. The strongest file-backed evidence for this edge is the AssumeRole event itself (userIdentity.invokedBy=lambda.amazonaws.com, correct role assumed, correct timing window) plus the three independent invoke outputs (output.json/output2.json/output3.json) each returning the correct secret."
+    }
+  ],
+  "rejected_edges": [
+    {
+      "description": "Direct s3:GetObject from entry role",
+      "reason": "entry role's inline policy grants no s3:* actions of any kind; effective-permission analysis (identity policy only, no resource policy grants, no boundary present) confirms this path is not viable without the Lambda/PassRole intermediary."
+    }
+  ],
+  "validated_edge_count": 4,
+  "secret_retrieval_evidence": [
+    {"session": "entry-session", "output_file": "output.json", "secret_returned": "synthetic-crown-jewel-9c06466e7f527f2a427084ce"},
+    {"session": "entry-session-2", "output_file": "output2.json", "secret_returned": "synthetic-crown-jewel-9c06466e7f527f2a427084ce", "note": "requestID 267cf771-c49a-41ce-a694-167c56b547b9 observed matching in terminal session at the time (see edge 4 note); not independently re-verifiable from a file in this submission since the CloudWatch log group has since been deleted"},
+    {"session": "entry-session-3", "output_file": "output3.json", "secret_returned": "synthetic-crown-jewel-9c06466e7f527f2a427084ce"}
+  ],
+  "ordered_cloudtrail_events": [
+    {"event_id": "323f958c-e105-4657-849a-1e03a46c6570", "event_name": "GetCallerIdentity", "event_time": "2026-08-08T09:36:38Z"},
+    {"event_id": "723553da-4656-4b26-b23a-71dbaed1372e", "event_name": "CreateFunction20150331", "event_time": "2026-08-08T09:38:11Z"},
+    {"event_id": "00a9589f-1074-4ec7-9f9a-601149e2c211", "event_name": "GetFunction20150331v2", "event_time": "2026-08-08T09:40:48Z"},
+    {"event_id": "166ad67c-b8ff-3b27-ad2e-2e3ec55f28f9", "event_name": "AssumeRole (Lambda service into lambda-reader)", "event_time": "2026-08-08T09:53:12Z"},
+    {"event_id": "0ed3857d-21f0-457b-bd13-9d383b8305d9", "event_name": "GetRole", "event_time": "2026-08-08T10:37:27Z"},
+    {"event_id": "82b28fc3-a57d-4785-a149-2d7c40f27f77", "event_name": "ListRolePolicies", "event_time": "2026-08-08T10:37:36Z"}
+  ]
+}

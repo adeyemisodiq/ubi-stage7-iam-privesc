@@ -1,0 +1,61 @@
+{
+  "evidence_marker": "UBI-A7-6F02F4C4536A",
+  "range_id": "ubi-a76f02f4",
+  "account_id": "111122223333",
+  "region": "us-east-1",
+  "query_time_utc": "2026-08-08T11:20:00Z",
+  "terraform_destroy_result": {
+    "resources_added": 0,
+    "resources_changed": 0,
+    "resources_destroyed": 9,
+    "status": "clean"
+  },
+  "residual_queries": [
+    {
+      "service": "IAM",
+      "command": "aws iam list-roles --query \"Roles[?starts_with(RoleName, 'ubi-a76f02f4')]\"",
+      "result": [],
+      "status": "empty_baseline_confirmed"
+    },
+    {
+      "service": "Lambda",
+      "command": "aws lambda list-functions --region us-east-1 --query \"Functions[?starts_with(FunctionName, 'ubi-a76f02f4')]\"",
+      "result": [],
+      "status": "empty_baseline_confirmed"
+    },
+    {
+      "service": "S3",
+      "command": "aws s3api list-buckets --query \"Buckets[?starts_with(Name, 'netforge-ubi-a76f02f4')]\"",
+      "result": [],
+      "status": "empty_baseline_confirmed"
+    },
+    {
+      "service": "CloudFormation",
+      "command": "aws cloudformation list-stacks --region us-east-1 --query \"StackSummaries[?contains(StackName, 'ubi-a76f02f4') && StackStatus != 'DELETE_COMPLETE']\"",
+      "result": [],
+      "status": "empty_baseline_confirmed",
+      "note": "Range was deployed via Terraform, not CloudFormation; checked per brief requirement, no stacks ever existed for this range."
+    },
+    {
+      "service": "EC2",
+      "command": "aws ec2 describe-instances --region us-east-1 --filters \"Name=tag:Range,Values=ubi-a76f02f4\" --query \"Reservations[].Instances[]\"",
+      "result": [],
+      "status": "empty_baseline_confirmed",
+      "note": "Range never provisioned EC2 resources; checked per brief requirement."
+    },
+    {
+      "service": "STS / Secrets Manager",
+      "command": "N/A - range did not use AWS Secrets Manager (synthetic secret was stored as an S3 object per lab-source design); STS usage was limited to AssumeRole sessions, all of which expired naturally (max session duration 3600s) and left no persistent resource.",
+      "result": [],
+      "status": "not_applicable_no_persistent_resource"
+    }
+  ],
+  "final_cost_note": "All resources (2 IAM roles + 1 additional remediation role, 3 inline policies, 1 S3 bucket, 1 bucket policy block, 1 S3 object) fall under AWS free-tier allowances; no charges incurred against the $5 budget.",
+  "teardown_timing": {
+    "range_created_utc": "2026-08-08T09:07:49Z",
+    "range_destroyed_utc": "2026-08-08T11:19:00Z",
+    "elapsed_time": "~2h11m",
+    "within_4_hour_sla": true,
+    "same_utc_day": true
+  }
+}

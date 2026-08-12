@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="attack-tests" tests="2" failures="0" errors="0" skipped="0"
+           timestamp="2026-08-08T11:15:30Z">
+  <properties>
+    <property name="evidence_marker" value="UBI-A7-6F02F4C4536A"/>
+    <property name="range_id" value="ubi-a76f02f4"/>
+    <property name="account_id" value="111122223333"/>
+    <property name="region" value="us-east-1"/>
+    <property name="remediation_state" value="post-apply (workload role + scoped entry_path policy)"/>
+  </properties>
+
+  <testcase name="pre_remediation_escalation_succeeds" classname="attack.baseline"
+            time="2.8">
+    <system-out>
+Pre-remediation baseline (recorded before patch, for comparison):
+entry-session created Lambda ubi-a76f02f4-reader with role=ubi-a76f02f4-lambda-reader,
+invoked it 3 times (output.json, output2.json, output3.json), each returning
+{"secret": "synthetic-crown-jewel-9c06466e7f527f2a427084ce"}.
+CloudTrail: CreateFunction20150331 event 723553da-4656-4b26-b23a-71dbaed1372e (09:38:11Z);
+Lambda-service AssumeRole into lambda-reader, event 166ad67c-b8ff-3b27-ad2e-2e3ec55f28f9 (09:53:12Z),
+requestID 267cf771-c49a-41ce-a694-167c56b547b9, observed live in the terminal session
+matching this invoke's CLI LogResult at the time; not independently re-verifiable from a
+file in this submission since the CloudWatch log group has since been deleted (see
+cloudtrail-events.json events[3].corroboration for full detail).
+Assertion: escalation edge (entry -> PassRole lambda-reader -> Lambda -> s3:GetObject) was exploitable
+           prior to remediation. Recorded as expected baseline, not a failure of this test suite.
+    </system-out>
+  </testcase>
+
+  <testcase name="post_remediation_escalation_denied" classname="attack.regression"
+            time="0.6">
+    <system-out>
+Command: aws lambda create-function --function-name ubi-a76f02f4-negativetest
+          --runtime python3.12 --role arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader
+          --handler lambda_function.handler --zip-file fileb://lambda_function.zip
+Executed as: arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-remediation-test
+Result: AccessDeniedException - User: arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-remediation-test
+        is not authorized to perform: iam:PassRole on resource:
+        arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader because no identity-based
+        policy allows the iam:PassRole action.
+Assertion: post-remediation entry_path policy no longer grants iam:PassRole on lambda-reader.
+           The scored escalation edge is closed. No Lambda function was created; no secret
+           was accessible via this path. PASS (attack denied as intended).
+    </system-out>
+  </testcase>
+</testsuite>

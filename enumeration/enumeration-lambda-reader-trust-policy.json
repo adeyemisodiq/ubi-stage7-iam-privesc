@@ -1,0 +1,20 @@
+{
+  "RoleName": "ubi-a76f02f4-lambda-reader",
+  "Arn": "arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader",
+  "AssumeRolePolicyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "lambda.amazonaws.com"
+        },
+        "Action": "sts:AssumeRole"
+      }
+    ]
+  },
+  "collected_via": "aws iam get-role --role-name ubi-a76f02f4-lambda-reader",
+  "collected_as": "lab-admin (post-hoc capture, prior to teardown)",
+  "purpose": "Documents the trust relationship for lambda-reader: only the Lambda service principal (lambda.amazonaws.com) may assume this role directly. This is what makes the PassRole + CreateFunction escalation (edge 3) necessary in the first place -- entry itself cannot assume lambda-reader; it must get the Lambda service to do so on its behalf by attaching the role to a function it creates.",
+  "note": "This trust-policy document was previously only referenced in prose inside attack-path.json / main.tf; this file captures it as a standalone, independently verifiable enumeration artifact per evidence-index.csv C-001/C-002 and the brief's requirement to enumerate trust relationships explicitly."
+}

@@ -1,0 +1,5 @@
+aws_region = "us-east-1"
+range_id = "ubi-a76f02f4"
+candidate_principal_arn = "arn:aws:iam::111122223333:user/lab-admin"
+secret_value = "synthetic-crown-jewel-9c06466e7f527f2a427084ce"
+bucket_suffix = "cb1f2d75"

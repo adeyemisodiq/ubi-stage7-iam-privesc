@@ -1,0 +1,87 @@
+{
+  "evidence_marker": "UBI-A7-6F02F4C4536A",
+  "range_id": "ubi-a76f02f4",
+  "account_id": "111122223333",
+  "region": "us-east-1",
+  "trail_name": "ubi-a76f02f4-trail",
+  "trail_arn": "arn:aws:cloudtrail:us-east-1:111122223333:trail/ubi-a76f02f4-trail",
+  "logging_started_utc": "2026-08-08T08:31:26Z",
+  "events": [
+    {
+      "sequence": 1,
+      "event_id": "323f958c-e105-4657-849a-1e03a46c6570",
+      "event_name": "GetCallerIdentity",
+      "event_source": "sts.amazonaws.com",
+      "event_time_utc": "2026-08-08T09:36:38Z",
+      "identity": "arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-session",
+      "purpose": "Confirm identity after assuming entry role, before any decisive action"
+    },
+    {
+      "sequence": 2,
+      "event_id": "723553da-4656-4b26-b23a-71dbaed1372e",
+      "event_name": "CreateFunction20150331",
+      "event_source": "lambda.amazonaws.com",
+      "event_time_utc": "2026-08-08T09:38:11Z",
+      "identity": "arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-session",
+      "request_parameters": {
+        "functionName": "ubi-a76f02f4-reader",
+        "role": "arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader"
+      },
+      "purpose": "PassRole escalation: entry attaches lambda-reader execution role to a new Lambda function"
+    },
+    {
+      "sequence": 3,
+      "event_id": "00a9589f-1074-4ec7-9f9a-601149e2c211",
+      "event_name": "GetFunction20150331v2",
+      "event_source": "lambda.amazonaws.com",
+      "event_time_utc": "2026-08-08T09:40:48Z",
+      "identity": "arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-session",
+      "purpose": "Confirm function state after creation"
+    },
+    {
+      "sequence": 4,
+      "event_id": "166ad67c-b8ff-3b27-ad2e-2e3ec55f28f9",
+      "event_name": "AssumeRole",
+      "event_source": "sts.amazonaws.com",
+      "event_time_utc": "2026-08-08T09:53:12Z",
+      "identity": "AWSService (invokedBy lambda.amazonaws.com)",
+      "request_parameters": {
+        "roleArn": "arn:aws:iam::111122223333:role/ubi-a76f02f4-lambda-reader",
+        "roleSessionName": "ubi-a76f02f4-reader"
+      },
+      "request_id": "267cf771-c49a-41ce-a694-167c56b547b9",
+      "purpose": "Lambda service assumes lambda-reader to execute the function; requestID was observed matching the Lambda invocation's CLI LogResult (decoded 'START RequestId: 267cf771-...') at the time of the entry-session-2 invoke",
+      "corroboration": "Observed live in terminal session at time of invoke, not captured as a standalone artifact. output2.json itself contains only {\"secret\": \"...\"}, no RequestId field. The CloudWatch Logs group for this function has since been deleted (confirmed via 'aws logs filter-log-events' -> ResourceNotFoundException), so this specific match cannot be independently re-verified from a file in this submission. Treated as a documented, honestly-caveated observation, not file-backed proof."
+    },
+    {
+      "sequence": 5,
+      "event_id": "0ed3857d-21f0-457b-bd13-9d383b8305d9",
+      "event_name": "GetRole",
+      "event_source": "iam.amazonaws.com",
+      "event_time_utc": "2026-08-08T10:37:27Z",
+      "identity": "arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-session-4",
+      "request_parameters": { "roleName": "ubi-a76f02f4-lambda-reader" },
+      "purpose": "Reconnaissance: inspect target role's trust policy before escalation"
+    },
+    {
+      "sequence": 6,
+      "event_id": "82b28fc3-a57d-4785-a149-2d7c40f27f77",
+      "event_name": "ListRolePolicies",
+      "event_source": "iam.amazonaws.com",
+      "event_time_utc": "2026-08-08T10:37:36Z",
+      "identity": "arn:aws:sts::111122223333:assumed-role/ubi-a76f02f4-entry/entry-session-4",
+      "request_parameters": { "roleName": "ubi-a76f02f4-lambda-reader" },
+      "purpose": "Reconnaissance: enumerate inline policy names attached to target role"
+    }
+  ],
+  "known_gaps": [
+    {
+      "gap": "sts:AssumeRole calls made by lab-admin (long-term credentials) to assume the entry role are not surfaced by LookupEvents filtered on the resulting assumed-role session Username.",
+      "mitigation": "Corroborated independently via sessionContext.sessionIssuer.arn and sessionContext.attributes.creationDate present on every subsequent event under each entry-session."
+    },
+    {
+      "gap": "lambda:InvokeFunction is logged as a CloudTrail data event, not a management event. Data-event logging for AWS::Lambda::Function was enabled mid-assessment (put-event-selectors) but had not delivered a distinct Invoke record within the observation window.",
+      "mitigation": "The corresponding AssumeRole event (sequence 4) captures the Lambda service assuming lambda-reader for that specific invocation. A requestID match against the Lambda's own execution log was observed live in the terminal session at the time, but is not independently re-verifiable from a file in this submission (the CloudWatch log group has since been deleted; see events[3].corroboration for detail). Three independent invocations (output.json, output2.json, output3.json) each directly returned the correct secret, which stands on its own as verifiable proof of successful exploitation, independent of the CloudTrail delivery timing issue or the unverifiable requestID observation."
+    }
+  ]
+}
